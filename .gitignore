@@ -1,0 +1,12 @@
+# Datasets
+data/raw/*
+data/processed/*
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.env
+
+# Mac
+.DS_Store
