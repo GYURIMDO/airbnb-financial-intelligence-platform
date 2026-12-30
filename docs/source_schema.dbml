@@ -128,7 +128,7 @@ Table calendar {
 
 Table reviews {
   id bigint [pk]
-  listing_id bigint [not null]
+  listing_id bigint [not null] [pk]
   date date
   reviewer_id bigint
   reviewer_name varchar
