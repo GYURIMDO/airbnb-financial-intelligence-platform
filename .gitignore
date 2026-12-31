@@ -4,10 +4,17 @@ data/processed/*
 
 # Python
 .venv/
-.venv-backup
+.venv-backup/
 __pycache__/
 *.pyc
 .env
 
 # Mac
 .DS_Store
+
+Toronto/
+recovery/
+
+data/
+.env
+.ipynb_checkpoints/
