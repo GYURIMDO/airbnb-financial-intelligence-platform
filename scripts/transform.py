@@ -225,142 +225,125 @@ def extract_bathroom_type(column_name):
         .when(col.contains("private"), "private")
         .otherwise("unspecified")
     )
-                  
+
+def transform_calendar(calendar):
+
+    silver_calendar = (
+        calendar
+        .withColumn(
+            "available",
+            F.when(F.col("available") == 't', True)
+            .when(F.col("available") == 'f', False)
+            .otherwise(None)
+        )
+        .withColumn(
+            "is_valid_night_range",
+            (F.col("minimum_nights") > 0 ) &
+            (F.col("maximum_nights") > 0 ) &
+            (F.col("minimum_nights") <= F.col("maximum_nights"))
+        )
+    )
+
+    return silver_calendar
+
+def transform_reviews(reviews):
+    silver_reviews = (
+        reviews
+        .withColumnRenamed("id",'review_id')
+        .withColumnRenamed('date', 'review_date')
+        .withColumn('comments', F.trim(F.col('comments')))
+        .drop('reviewer_name')
+    )
+
+    return silver_reviews
+
+
+def transform_neighbourhoods(neighbourhoods):
+    silver_neighbourhoods = (
+        neighbourhoods
+        .drop("neighbourhood_group")
+        .withColumn(
+            'neighbourhood',
+            F.trim(F.col('neighbourhood'))
+        )
+    )
+
+    return silver_neighbourhoods
+
+
+def export_parquet(df, output_path):
+    df.write \
+        .mode('overwrite') \
+        .parquet(output_path)
+
+    print(f"Successfully exported: {output_path}")
+
+
 def main():
     spark = create_spark_session()
+    spark.sparkContext.setLogLevel("ERROR")
 
-    listings = read_raw_data(spark, "data/raw/listings.csv.gz")
-    calendar = read_raw_data(spark, "data/raw/calendar.csv.gz")
-    reviews = read_raw_data(spark, "data/raw/reviews.csv.gz")
-    neighbourhoods = read_raw_data(spark, "data/raw/neighbourhoods.csv")
+    city = 'toronto'
+    snapshot_date = '2026-09-16'
 
-    # listings.printSchema()
-    # print("Number of rows:", listings.count())
-    # check_missing_values(listings)
-    
-    # listings.select(
-    #     "price",
-    #     "neighbourhood_cleansed",
-    #     "host_since",
-    #     "host_response_rate",
-    #     "host_acceptance_rate",
-    #     "host_total_listings_count",
-    #     "host_is_superhost",
-    #     "has_availability",
-    #     "instant_bookable"
-    # ).show(20, truncate=False)
-    
-    # listings.groupBy(
-    #     F.col("price").isNull().alias("price_missing"),
-    #     F.col("estimated_revenue_l365d").isNull().alias("revenue_missing")
-    # ).count().show()
+    raw_path = f"data/raw/city={city}/snapshot_date={snapshot_date}"
 
+    try:
+        # 1. Read Bronze data
+        listings = read_raw_data(spark, f"{raw_path}/listings.csv.gz")
+        calendar = read_raw_data(spark, f"{raw_path}/calendar.csv.gz")
+        reviews = read_raw_data(spark, f"{raw_path}/reviews.csv.gz")
+        neighbourhoods = read_raw_data(spark, f"{raw_path}/neighbourhoods.csv")
 
-    # validate_primary_key(listings, ["id"])
-    # validate_primary_key(calendar, ["listing_id", "date"])
-    # validate_primary_key(reviews, ["id", 'listing_id'])
-    # validate_primary_key(neighbourhoods, ["neighbourhood"])
+        # 2. Transform Bronze to Silver
+        silver_listings = clean_listings(listings)
+        silver_calendar = transform_calendar(calendar)
+        silver_reviews = transform_reviews(reviews)
+        silver_neighbourhoods = transform_neighbourhoods(neighbourhoods)
 
-    # determine why reviews key failed
-    # print("Total reviews:", reviews.count())
+        # 3. Validate primary keys
+        validate_primary_key(silver_listings, ["listing_id"])
+        validate_primary_key(silver_calendar, ["listing_id", "date"])
+        validate_primary_key(silver_reviews, ["review_id", "listing_id"])
+        validate_primary_key(silver_neighbourhoods, ["neighbourhood"])
 
-    # print("Distinct review IDs:", reviews.select("id").distinct().count())
+        # 4. Validate foreign keys
+        validate_foreign_key(
+            silver_calendar, silver_listings,
+            "listing_id", "listing_id"
+        )
+        validate_foreign_key(
+            silver_reviews, silver_listings,
+            "listing_id", "listing_id"
+        )
 
-    # print("Null review IDs:", reviews.filter(F.col("id").isNull()).count())
+        validate_foreign_key(
+            silver_listings, silver_neighbourhoods,
+            "neighbourhood_cleansed", "neighbourhood"
+        )
+        
+        # 5. Export Silver datasets
+        datasets = {
+            "listings" : silver_listings,
+            "calendar" : silver_calendar,
+            "reviews": silver_reviews,
+            "neighbourhoods" : silver_neighbourhoods
+        }
 
-    # reviews.filter(F.col("id") == 1758700524654752841).show(truncate=False, vertical=True)
+        print(silver_listings.columns)
 
+        for name, df in datasets.items():
+            output_path = (
+                f"data/processed/{name}/city={city}/snapshot_date={snapshot_date}"
+            )
 
+            export_parquet(df, output_path)
 
+        print("Bronze-to-Silver pipeline completed successfully.")
 
-
-    # validate foreign keys
-    # validate_foreign_key(reviews, listings, "listing_id", "id")
-    # validate_foreign_key(calendar, listings, "listing_id", "id")
-    # validate_foreign_key(listings, neighbourhoods, "neighbourhood_cleansed", "neighbourhood")
-
-    cleaned_listings = clean_listings(listings)
-    # cleaned_listings.select(
-    #     "listing_id",
-    #     "scrape_id",
-    #     "price",
-    # ).show(20, truncate=False)
-
-    # cleaned_listings.select(
-    #     "listing_id",
-    #     "scrape_id",
-    #     "price"
-    # ).printSchema()
-
-
-    # cleaned_listings.select(
-    #     "host_is_superhost",
-    #     "host_has_profile_pic",
-    #     "host_identity_verified",
-    #     "has_availability"
-    # ).show(20)
-
-    
-
-    # cleaned_listings.select(
-    #     *BOOLEAN_COLUMNS
-    # ).printSchema()
-
-
-
-
-    # BATHROOMS
-    # listings.groupBy("bathrooms_text") \
-    #     .count() \
-    #     .orderBy(F.desc("count")) \
-    #     .show(50, truncate=False)
-
-    # cleaned_listings.select(
-    #     "bathrooms_text",
-    #     "bathrooms",
-    #     "bathroom_type"
-    # ).distinct().show(50, truncate=False)
-    
-    # print(
-    #     cleaned_listings.filter(
-    #         F.col("bathrooms").isNull()
-    #     ).count()
-    # )
-
-    # Standadize financial columns
-    # cleaned_listings.select(
-    #     "listing_id",
-    #     "price",
-    #     *FINANCIAL_COLUMNS.keys(),
-    #     "city",
-    #     "snapshot_date"
-    # ).show(20, truncate=False)
-
-    # Check if the columns are exactly the same
-    # cleaned_listings.filter(
-    #     ~F.col("price").eqNullSafe(
-    #         F.col("price_quote_price_per_night")
-    #     )
-    # ).select(
-    #     "listing_id",
-    #     "price",
-    #     "price_quote_price_per_night"
-    # ).show(20)
-
-    # cleaned_listings = clean_listings(listings)
-
-    # print("Silver listings rows:", cleaned_listings.count())
-    # print("Silver listings columns:", len(cleaned_listings.columns))
-
-    # validate_primary_key(cleaned_listings, ["listing_id"])
-
-    # cleaned_listings.printSchema()
-
-    # CALENDAR DATA CLEANING
-    
-
-    spark.stop()
-    
+    finally:
+        spark.stop()
+        
 if __name__ == "__main__":
     main()
 
