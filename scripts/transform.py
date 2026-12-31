@@ -330,6 +330,8 @@ def main():
             "neighbourhoods" : silver_neighbourhoods
         }
 
+        print(silver_listings.columns)
+
         for name, df in datasets.items():
             output_path = (
                 f"data/processed/{name}/city={city}/snapshot_date={snapshot_date}"
