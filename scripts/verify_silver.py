@@ -31,4 +31,7 @@ for name, expected in expected_rows.items():
 
     print(f"{name}: {actual:,} rows - PASS")
 
+    print(f"\n===== {name.upper()} SCHEMA =====")
+    df.printSchema()    
+
 spark.stop()
