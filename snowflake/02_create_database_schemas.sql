@@ -1,0 +1,19 @@
+-- =============================================
+-- Airbnb Database and Schema Setup
+-- =============================================
+
+USE ROLE SYSADMIN;
+
+CREATE DATABASE IF NOT EXISTS AIRBNB_DB;
+
+CREATE SCHEMA IF NOT EXISTS AIRBNB_DB.SILVER;
+
+CREATE SCHEMA IF NOT EXISTS AIRBNB_DB.STAGING;
+
+CREATE SCHEMA IF NOT EXISTS AIRBNB_DB.GOLD;
+
+CREATE SCHEMA IF NOT EXISTS AIRBNB_DB.MARTS;
+
+-- Verify database and schemas
+SHOW DATABASES LIKE 'AIRBNB_DB';
+SHOW SCHEMAS IN DATABASE AIRBNB_DB;
