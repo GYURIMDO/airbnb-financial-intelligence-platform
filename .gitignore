@@ -1,20 +1,30 @@
 # Datasets
-data/raw/*
-data/processed/*
+data/
+Toronto/
+recovery/
 
 # Python
 .venv/
 .venv-backup/
 __pycache__/
 *.pyc
-.env
 
-# Mac
-.DS_Store
-
-Toronto/
-recovery/
-
-data/
-.env
+# Jupyter Notebook
 .ipynb_checkpoints/
+
+# dbt generated files
+target/
+dbt_packages/
+logs/
+
+# Credentials and secrets
+.env
+.env.*
+!.env.example
+profiles.yml
+*.p8
+*.pem
+*.key
+
+# macOS
+.DS_Store

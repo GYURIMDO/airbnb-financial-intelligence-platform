@@ -1,0 +1,20 @@
+version: 2
+
+sources:
+  - name: silver
+    database: AIRBNB_DB
+    schema: SILVER
+    description: Cleaned Airbnb datasets loaded from AWS S3.
+
+    tables:
+      - name: listings
+        description: Listing attributes and financial metrics.
+
+      - name: calendar
+        description: Daily availability and booking restrictions.
+
+      - name: reviews
+        description: Historical listing reviews.
+
+      - name: neighbourhoods
+        description: Toronto neighbourhood reference data.

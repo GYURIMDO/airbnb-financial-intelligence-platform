@@ -1,0 +1,110 @@
+version: 2
+
+models:
+  - name: stg_listings
+    description: >
+      Standardized Airbnb listing attributes and
+      financial metrics for each city and snapshot.
+
+    columns:
+      - name: listing_id
+        description: Unique Airbnb listing identifier.
+        data_tests:
+          - not_null
+
+      - name: city
+        description: City where the listing is located.
+        data_tests:
+          - not_null
+
+      - name: snapshot_date
+        description: Date of the dataset snapshot.
+        data_tests:
+          - not_null
+
+      - name: nightly_price
+        description: Listed nightly asking price.
+
+      - name: neighbourhood
+        description: Standardized neighbourhood name.
+        data_tests:
+          - not_null
+  - name: stg_calendar
+    description: >
+      Daily listing availability and booking restrictions
+      for each city and snapshot.
+
+    columns:
+      - name: listing_id
+        data_tests:
+          - not_null
+
+      - name: city
+        data_tests:
+          - not_null
+
+      - name: snapshot_date
+        data_tests:
+          - not_null
+
+      - name: calendar_date
+        data_tests:
+          - not_null
+
+      - name: is_available
+        description: >
+          Whether the listing is available on the calendar date.
+          Unavailable does not necessarily mean booked.
+
+      - name: is_valid_night_range
+        data_tests:
+          - not_null
+  - name: stg_reviews
+    description: >
+      Historical listing reviews for each city and snapshot.
+
+    columns:
+      - name: listing_id
+        data_tests:
+          - not_null
+
+      - name: review_id
+        data_tests:
+          - not_null
+
+      - name: city
+        data_tests:
+          - not_null
+
+      - name: snapshot_date
+        data_tests:
+          - not_null
+
+      - name: review_date
+        data_tests:
+          - not_null
+
+      - name: reviewer_id
+        data_tests:
+          - not_null
+
+      - name: comments
+        description: Review text retained for potential NLP analysis.
+
+  - name: stg_neighbourhoods
+    description: >
+      Reference neighbourhood data for each city and snapshot.
+
+    columns:
+      - name: neighbourhood
+        description: Official neighbourhood name.
+        data_tests:
+          - not_null
+
+      - name: city
+        data_tests:
+          - not_null
+
+      - name: snapshot_date
+        data_tests:
+          - not_null
